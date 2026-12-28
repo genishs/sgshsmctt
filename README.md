@@ -427,10 +427,11 @@ docker/plugins/
 | 포트 | 프로토콜 | 용도 |
 |------|----------|------|
 | `25565` | TCP | Java Edition 클라이언트 접속 |
-| `19132` | UDP | Bedrock Edition 클라이언트 접속 (Geyser) |
+| `19132` | **UDP + TCP** | Bedrock Edition 클라이언트 접속 (Geyser). TCP 는 NetherNet 시그널링용 — 둘 다 필요 |
 | `25575` | TCP | RCON (서버 원격 명령, 내부용) |
 
-방화벽/공유기에서 25565(TCP)와 19132(UDP)를 포트 포워딩해야 외부에서 접속 가능합니다.
+방화벽/공유기에서 25565(TCP)와 **19132(UDP+TCP)** 를 포트 포워딩해야 외부에서 접속 가능합니다.
+베드락은 UDP 만 열면 로딩에서 멈춥니다 — Geyser 2.13+ 의 NetherNet 시그널링이 같은 포트를 TCP 로 씁니다.
 
 ---
 
@@ -548,7 +549,7 @@ docker compose start
 | Java 26.2 | ✅ 접속 가능 | 서버와 동일 버전 |
 | Java 26.2 이후 버전 | ✅ 접속 가능 | ViaVersion이 프로토콜 변환 |
 | Java 26.1.2 이하 (구버전) | ❌ 접속 불가 | ViaBackwards 필요 (미설치) |
-| Bedrock | ✅ 접속 가능 | Geyser + floodgate, UDP 19132 |
+| Bedrock | ✅ 접속 가능 | Geyser + floodgate, 19132 (UDP+TCP) |
 
 설치되는 플러그인 — 버전을 고정하지 않고 **기동할 때마다 그 시점의 최신**을 받습니다. 아래 버전은
 2026-09-04 실측 기동 때 받은 것으로, 지금 받으면 더 새로울 수 있습니다. 실제 설치 결과는 기동
@@ -639,7 +640,7 @@ docker logs mc-crossplay 2>&1 | Select-String "Geyser"
 - `Started Geyser on UDP port 19132` 가 없으면 Geyser 자체가 로드되지 않은 것입니다
 - `does not support the Java version that Geyser requires (...)` 경고가 보이면
   서버 버전이 Geyser 지원 범위보다 뒤처진 것입니다 → [버전 업그레이드](#버전-업그레이드)
-- 19132는 **UDP**입니다. 포트 포워딩 시 TCP로 잘못 열지 않았는지 확인하세요
+- 19132는 **UDP 와 TCP 를 모두** 열어야 합니다. Geyser 2.13+ 의 NetherNet 시그널링이 같은 포트를 TCP(HTTP) 로 쓰기 때문에, UDP 만 열면 클라이언트가 로딩에서 멈춥니다
 
 ### 플러그인 오류
 

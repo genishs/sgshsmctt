@@ -132,7 +132,7 @@ grep -o '"release":"[^"]*"'               # 항상 빈 값
 ### 크로스플레이 주의사항
 - Bedrock 연결을 위해 Geyser가 반드시 필요
 - floodgate가 Java/Bedrock 혼합 인증 처리 (`server.properties`의 management server 설정 참조)
-- 포트: `25565` (Java), `19132/udp` (Bedrock). RCON `25575`는 컨테이너 내부 전용으로 publish하지 않음
+- 포트: `25565` (Java), `19132` **UDP+TCP** (Bedrock). Geyser 2.13+ 는 NetherNet 시그널링을 같은 포트의 TCP 로 쓰므로 UDP 만 열면 베드락이 로딩에서 멈춘다. RCON `25575`는 컨테이너 내부 전용으로 publish하지 않음
 - Geyser는 특정 서버 버전 범위만 지원합니다. 서버가 뒤처지면
   `does not support the Java version that Geyser requires` 경고와 함께 베드락 접속이 막힙니다
 - ViaVersion은 서버보다 **새로운** 클라이언트만 처리합니다. 서버가 최신일 때 뜨는

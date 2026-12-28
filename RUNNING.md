@@ -65,10 +65,10 @@ Windows(Docker Desktop)와 Linux(Docker Engine) 둘 다 다룹니다. 실측 근
 | 포트 | 프로토콜 | 용도 |
 |------|----------|------|
 | 25565 | TCP | Java Edition |
-| 19132 | **UDP** | Bedrock Edition (Geyser) |
+| 19132 | **UDP + TCP** | Bedrock Edition (Geyser). TCP 는 NetherNet 시그널링 — 둘 다 필요 |
 
 같은 LAN 에서는 포트 개방 없이 호스트 IP 로 바로 붙습니다. 인터넷에서 붙이려면 공유기
-포트 포워딩 두 개(25565/TCP, 19132/UDP)가 필요합니다.
+포트 포워딩이 필요합니다: 25565/TCP, **19132/UDP + 19132/TCP**. 베드락은 UDP 만 열면 로딩에서 멈춥니다.
 
 ### 디스크
 
@@ -407,15 +407,17 @@ ViaBackwards 가 없어서 접속되지 않습니다.
 | 증상 | 확인 |
 |------|------|
 | Java 만 안 붙음 | 로그에 `Done (...)! For help` 가 떴는지 → 클라이언트가 서버 버전 이상인지 → 방화벽 25565/TCP |
-| Bedrock 만 안 붙음 | 로그에 `Started Geyser on UDP port 19132` 가 있는지 → **UDP** 로 열었는지 → Geyser `✗ 미설치` 아닌지 |
+| Bedrock 만 안 붙음 | 로그에 `Started Geyser on UDP port 19132` 가 있는지 → 19132 를 **UDP 와 TCP 둘 다** 열었는지 → Geyser `✗ 미설치` 아닌지 |
 | 둘 다 안 붙음 | `docker ps` 에 컨테이너가 있는지 → 호스트 IP 가 맞는지 → Windows 방화벽에서 Docker Desktop 백엔드 인바운드 허용 |
-| 인터넷에서 안 붙음 | 공유기 포트 포워딩 25565/TCP, 19132/UDP → 공인 IP 로 접속 |
+| 인터넷에서 안 붙음 | 공유기 포트 포워딩 25565/TCP, 19132/UDP+TCP → 공인 IP 로 접속 |
 
 Windows 방화벽 규칙을 직접 넣어야 할 때:
 
 ```powershell
 New-NetFirewallRule -DisplayName "Minecraft Java" -Direction Inbound -Protocol TCP -LocalPort 25565 -Action Allow
 New-NetFirewallRule -DisplayName "Minecraft Bedrock" -Direction Inbound -Protocol UDP -LocalPort 19132 -Action Allow
+# Geyser 2.13+ 의 NetherNet 시그널링은 같은 포트를 TCP 로 쓴다. 이 줄이 없으면 로딩에서 멈춘다
+New-NetFirewallRule -DisplayName "Minecraft Bedrock Signaling" -Direction Inbound -Protocol TCP -LocalPort 19132 -Action Allow
 ```
 
 ---
@@ -575,7 +577,7 @@ Linux 에서 파일 권한 때문에 tar 가 실패하면 `sudo bash docker/mc.s
 | `[Script]` 요약에 `✗ 미설치` | 다운로드 실패(회선·API 장애) | `docker compose restart` 로 재시도. Geyser 없이도 Java 는 정상 |
 | Geyser `does not support the Java version that Geyser requires` | 서버 버전이 Geyser 요구보다 낮음 | 버전 업그레이드 |
 | 클라이언트 `Outdated client` | 클라이언트가 서버 버전보다 오래됨 | 클라이언트 업데이트(ViaBackwards 미설치) |
-| Bedrock 만 안 됨 | UDP 를 TCP 로 열었거나 Geyser 미설치 | 19132 **UDP** 확인, 로그의 `Started Geyser` 확인 |
+| Bedrock 만 안 됨 | 19132 TCP 가 안 열렸거나 Geyser 미설치 | 19132 **UDP+TCP** 확인. Geyser 2.13+ 는 NetherNet 시그널링을 TCP 로 쓴다 |
 | 첫 기동이 오래 걸림 (HDD 는 약 20분) | 이미지·jar 받기와 패치, 월드 생성. HDD 는 디스크가 병목 | 로그가 계속 올라오면 정상. `mc logs` 로 진행 확인 |
 | 로그의 `[Script]` 한글이 깨짐 (한국어 Windows) | UTF-8 로그를 셸이 CP949 로 읽음 | PowerShell 에서 `[Console]::OutputEncoding = [Text.Encoding]::UTF8` 실행 후 다시 보기 |
 
