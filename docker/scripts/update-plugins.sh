@@ -38,31 +38,54 @@ MC_LATEST=$(curl -fsSL --max-time 10 \
     "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json" 2>/dev/null \
     | grep -o '"release":[[:space:]]*"[^"]*"' | head -1 | cut -d'"' -f4 || echo "")
 
-# Purpur 가 실제로 서버 jar 를 제공하는 최신 버전.
-# Mojang 릴리즈보다 며칠 늦게 따라오므로 업그레이드 가능 판단은 이 값을 기준으로 한다.
-PURPUR_LATEST=$(curl -fsSL --max-time 10 "https://api.purpurmc.org/v2/purpur" 2>/dev/null \
+# Purpur API 는 서로 다른 두 값을 준다. 둘 다 맞는 값이라 용도를 구분해서 쓴다.
+#
+#   versions 배열의 마지막 : 실제로 jar 를 받을 수 있는 최신 버전 (실험 빌드 포함)
+#   metadata.current      : Purpur 가 안정(stable)으로 선언한 최신 버전
+#
+# 이 프로젝트는 최신 버전 지원을 우선하므로 업그레이드 목표는 versions 마지막 값으로 잡고,
+# 그 버전이 아직 안정이 아니면 그 사실을 따로 알린다.
+# (2026-12-28 실측: current=26.3(stable) / versions 마지막=26.4.1(experimental))
+PURPUR_JSON=$(curl -fsSL --max-time 10 "https://api.purpurmc.org/v2/purpur" 2>/dev/null || echo "")
+
+PURPUR_LATEST=$(printf '%s' "$PURPUR_JSON" \
+    | grep -o '"versions":[[:space:]]*\[[^]]*\]' \
+    | grep -o '"[^"]*"[[:space:]]*\]$' | cut -d'"' -f2 || echo "")
+
+PURPUR_STABLE=$(printf '%s' "$PURPUR_JSON" \
     | grep -o '"current":[[:space:]]*"[^"]*"' | head -1 | cut -d'"' -f4 || echo "")
 
 MC_VERSION="${VERSION:-${MC_LATEST:-LATEST}}"
 echo "[Script]   Minecraft 최신 릴리즈 : ${MC_LATEST:-확인불가}"
-echo "[Script]   Purpur 지원 최신      : ${PURPUR_LATEST:-확인불가}"
+echo "[Script]   Purpur 최신 (받기 가능): ${PURPUR_LATEST:-확인불가}"
+echo "[Script]   Purpur 안정 버전      : ${PURPUR_STABLE:-확인불가}"
 echo "[Script]   서버 실행 버전        : $MC_VERSION"
 
 # 요약 블록에서 다시 출력할 한 줄짜리 상태
 VERSION_STATUS="확인불가 (버전 API 조회 실패)"
 VERSION_OUTDATED=false
 
+# 지금 도는 버전이 안정으로 선언된 것보다 앞서면 실험 빌드라는 뜻
+version_channel() {
+    if [ -z "$PURPUR_STABLE" ]; then
+        echo ""
+    elif [ "$1" = "$PURPUR_STABLE" ]; then
+        echo " [안정]"
+    else
+        echo " [실험]"
+    fi
+}
+
 if [ -n "$PURPUR_LATEST" ]; then
     if [ "$MC_VERSION" = "$PURPUR_LATEST" ]; then
+        VERSION_STATUS="최신$(version_channel "$MC_VERSION")"
         if [ -n "$MC_LATEST" ] && [ "$MC_LATEST" != "$PURPUR_LATEST" ]; then
-            # 서버는 Purpur 최신인데 Mojang 이 더 앞서간 상태 - 우리가 할 일은 없다
-            VERSION_STATUS="최신 (Mojang $MC_LATEST 은 Purpur 지원 대기 중)"
-        else
-            VERSION_STATUS="최신"
+            # Mojang 이 더 앞서갔지만 Purpur 가 아직 안 내놓은 상태 - 우리가 할 일은 없다
+            VERSION_STATUS="$VERSION_STATUS (Mojang $MC_LATEST 은 Purpur 지원 대기 중)"
         fi
     else
         VERSION_OUTDATED=true
-        VERSION_STATUS="업그레이드 가능 → $PURPUR_LATEST"
+        VERSION_STATUS="업그레이드 가능 → $PURPUR_LATEST$(version_channel "$PURPUR_LATEST")"
     fi
 fi
 
@@ -71,9 +94,13 @@ if [ "$VERSION_OUTDATED" = "true" ]; then
     echo "[Script] ┌──────────────────────────────────────────────────────────┐"
     echo "[Script] │ ⚠ 서버 버전이 뒤처져 있습니다                            │"
     echo "[Script] └──────────────────────────────────────────────────────────┘"
-    echo "[Script]   현재 $MC_VERSION → Purpur 는 이미 $PURPUR_LATEST 를 지원합니다."
+    echo "[Script]   현재 $MC_VERSION → Purpur 는 이미 $PURPUR_LATEST$(version_channel "$PURPUR_LATEST") 를 지원합니다."
     echo "[Script]   방치하면 최신 클라이언트가 접속하지 못하고, Geyser 가 베드락"
     echo "[Script]   접속을 처리하지 못합니다."
+    if [ -n "$PURPUR_STABLE" ] && [ "$PURPUR_LATEST" != "$PURPUR_STABLE" ]; then
+        echo "[Script]   ※ $PURPUR_LATEST 은 아직 실험 빌드입니다 (안정 최신은 $PURPUR_STABLE)."
+        echo "[Script]     이 프로젝트는 최신 지원을 우선하므로 실험 빌드도 업그레이드 대상입니다."
+    fi
     echo "[Script]"
     echo "[Script]   업그레이드: docker-compose.yml 의 VERSION 을 $PURPUR_LATEST 로 수정"
     echo "[Script]   ※ 월드 데이터가 변환되며 되돌릴 수 없으므로 먼저 백업하세요."

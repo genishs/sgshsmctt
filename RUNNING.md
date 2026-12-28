@@ -307,7 +307,7 @@ docker logs -f mc-crossplay   # 직접 하려면
 
 ```
 [Script] ============ 설치 결과 ============
-[Script]  서버 버전  : 26.2 (최신)
+[Script]  서버 버전  : 26.4.1 (최신 [실험])
 [Script]  Geyser     : ✓ 설치됨 (베드락 크로스플레이 가능)
 [Script]  Floodgate  : ✓ 설치됨
 [Script]  ViaVersion : ✓ 설치됨
@@ -391,7 +391,7 @@ hostname -I
 멀티플레이 → 서버 추가 → 주소 `<호스트IP>:25565` (같은 PC 면 `localhost`).
 `online-mode=true` 이므로 정품 계정이어야 합니다.
 
-**클라이언트 버전** — 서버와 같은 26.2 또는 그 이후만 붙습니다. 그보다 오래된 클라이언트는
+**클라이언트 버전** — 서버와 같은 버전 또는 그 이후만 붙습니다(현재 서버 버전은 `[Script]` 요약에서 확인). 그보다 오래된 클라이언트는
 ViaBackwards 가 없어서 접속되지 않습니다.
 
 ### 6.3 Bedrock Edition (모바일·콘솔·Windows 스토어판)
@@ -406,7 +406,7 @@ ViaBackwards 가 없어서 접속되지 않습니다.
 
 | 증상 | 확인 |
 |------|------|
-| Java 만 안 붙음 | 로그에 `Done (...)! For help` 가 떴는지 → 클라이언트가 26.2 이상인지 → 방화벽 25565/TCP |
+| Java 만 안 붙음 | 로그에 `Done (...)! For help` 가 떴는지 → 클라이언트가 서버 버전 이상인지 → 방화벽 25565/TCP |
 | Bedrock 만 안 붙음 | 로그에 `Started Geyser on UDP port 19132` 가 있는지 → **UDP** 로 열었는지 → Geyser `✗ 미설치` 아닌지 |
 | 둘 다 안 붙음 | `docker ps` 에 컨테이너가 있는지 → 호스트 IP 가 맞는지 → Windows 방화벽에서 Docker Desktop 백엔드 인바운드 허용 |
 | 인터넷에서 안 붙음 | 공유기 포트 포워딩 25565/TCP, 19132/UDP → 공인 IP 로 접속 |
@@ -574,7 +574,7 @@ Linux 에서 파일 권한 때문에 tar 가 실패하면 `sudo bash docker/mc.s
 | `Resolved Purpur version ... 실패` | `VERSION` 을 Purpur 가 아직 지원 안 함 | Purpur 가 지원하는 버전으로 되돌림 |
 | `[Script]` 요약에 `✗ 미설치` | 다운로드 실패(회선·API 장애) | `docker compose restart` 로 재시도. Geyser 없이도 Java 는 정상 |
 | Geyser `does not support the Java version that Geyser requires` | 서버 버전이 Geyser 요구보다 낮음 | 버전 업그레이드 |
-| 클라이언트 `Outdated client` | 클라이언트가 서버(26.2)보다 오래됨 | 클라이언트 업데이트(ViaBackwards 미설치) |
+| 클라이언트 `Outdated client` | 클라이언트가 서버 버전보다 오래됨 | 클라이언트 업데이트(ViaBackwards 미설치) |
 | Bedrock 만 안 됨 | UDP 를 TCP 로 열었거나 Geyser 미설치 | 19132 **UDP** 확인, 로그의 `Started Geyser` 확인 |
 | 첫 기동이 오래 걸림 (HDD 는 약 20분) | 이미지·jar 받기와 패치, 월드 생성. HDD 는 디스크가 병목 | 로그가 계속 올라오면 정상. `mc logs` 로 진행 확인 |
 | 로그의 `[Script]` 한글이 깨짐 (한국어 Windows) | UTF-8 로그를 셸이 CP949 로 읽음 | PowerShell 에서 `[Console]::OutputEncoding = [Text.Encoding]::UTF8` 실행 후 다시 보기 |
@@ -608,3 +608,7 @@ Linux 에서 파일 권한 때문에 tar 가 실패하면 `sudo bash docker/mc.s
 | 2026-10-03 | 같은 장비 | 월드 구조는 `2026sgshs/dimensions/minecraft/{overworld,the_nether,the_end}/region` — `_nether`, `_the_end` 폴더는 생기지 않는다. 래퍼 `up`·`logs`·`status`·`cmd`·`console`·`backup`(켜짐/꺼짐)·`restart`·`stop`·`start`·`update`·`down` 모두 정상. `backup` 의 정지는 세 차원을 모두 저장한 뒤 1초 안에 끝남(새 월드). |
 | 2026-10-03 | Windows 11 PC (RAM 16GB, HDD, Docker Desktop 29.8.0 + WSL2, `.wslconfig` 없음) | `mc.bat` 의 `help`·`up`·`status`·`cmd`·`backup`·`down` 모두 정상, 종료코드도 기대대로(PowerShell 7·5.1, cmd). 이미지 pull 4분 45초, 컨테이너 시작부터 서버 `Done` 까지 15분 9초(총 약 20분). 서버 jar 받기·패치 단계가 가장 느렸다. `backup` 21.7초, 백업 뒤 다시 `Done` 까지 7분 15초. |
 | 2026-10-03 | 같은 장비 | `MEMORY: ""` → `java -jar` 힙 옵션 없음. WSL VM 7.72GiB(PC RAM 의 50%)의 25% = 최대 힙 1.93GiB, 대기 사용량 1.1~1.3GiB. 백업 tar 최상위는 `2026sgshs/` 하나(세 차원 포함). 로그를 CP949 로 읽으면 `[Script]` 한글이 깨지고, PowerShell 은 `[Console]::OutputEncoding = [Text.Encoding]::UTF8` 로 해결. Geyser 의 `Done` 줄이 서버 `Done` 보다 6초 먼저 찍힘. |
+| 2026-12-28 | Windows 11 PC (RAM 31.35GiB, Docker Desktop, WSL2) | 26.2 → 26.3 → 26.4.1 연속 업그레이드. 각 `Done (43.8s)` / `(45.8s)`, 월드 손상 0건. `MEMORY: ""` 기준 대기 사용량 1.28GiB / 31.35GiB(4%). |
+| 2026-12-28 | 같은 장비 | **Purpur API 의 두 값이 다르다.** `metadata.current` = `26.3`(안정)인데 `versions` 마지막 = `26.4.1` 이고 빌드 2663~2669 가 실제로 존재. `current` 만 보면 올릴 수 있는 버전을 놓친다. 26.4.1 jar 는 `...build.2669-experimental`, 26.3 은 `-stable`. |
+| 2026-12-28 | 같은 장비 | **버전 업그레이드는 리전 파일을 바로 고치지 않는다.** 26.2 → 26.3 에서 `level.dat` 의 `DataVersion` 만 4903 → 5023 으로 바뀌고 리전 파일 279개 중 **0개** 수정(파일 수 337 / 용량 708M 동일). 바뀐 31개는 날씨·월드 경계·시계·습격 상태 등 기동마다 다시 쓰이는 메타데이터뿐. 청크는 로드될 때 하나씩 변환된다. |
+| 2026-12-28 | 같은 장비 | Purpur 26.4.1(실험)에서 `[Geyser-Spigot] Failed to initialize Brigadier support, command suggestions will be limited` 경고. 베드락 명령어 자동완성만 제한되고 접속·플레이는 정상. 26.3 에서는 없던 경고. Mojang 출시일은 26.3 2026-09-15, 26.4 2026-12-08, 26.4.1 2026-12-17. |
